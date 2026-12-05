@@ -1,2 +1,4 @@
-BOT_TOKEN = "9226820759:AAG4_4izWGs9yiYd983kbONxyE3er4rIhwk"
+import os
+
+BOT_TOKEN = os.getenv("BOT_TOKEN") or os.getenv("TOKEN")
 ADMIN_ID = 9091515922
