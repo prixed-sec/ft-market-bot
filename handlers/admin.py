@@ -6,6 +6,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
 from config import ADMIN_ID
 from database import get_stats, get_all_user_ids
+from keyboards import main_menu
 
 router = Router()
 
@@ -83,6 +84,7 @@ async def start_broadcast(callback: CallbackQuery, state: FSMContext):
 async def cancel_broadcast(callback: CallbackQuery, state: FSMContext):
     await state.clear()
     await callback.message.edit_text("❌ Рассылка отменена.")
+    await callback.message.answer("Возвращаемся в меню:", reply_markup=main_menu())
     await callback.answer()
 
 @router.message(BroadcastState.waiting_message)
@@ -100,8 +102,9 @@ async def process_broadcast(message: Message, state: FSMContext, bot: Bot):
         try:
             await message.copy_to(chat_id=uid)
             sent += 1
-            await asyncio.sleep(0.05)  # Защита от спам-фильтра Telegram
+            await asyncio.sleep(0.05)
         except Exception:
             pass
 
     await status_msg.edit_text(f"✅ <b>Рассылка завершена!</b>\nДоставлено: <b>{sent} из {len(user_ids)}</b>.", parse_mode="HTML")
+    await message.answer("Главное меню:", reply_markup=main_menu())
