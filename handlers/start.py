@@ -63,7 +63,7 @@ async def referral_handler(message: Message, bot: Bot):
         user = await get_user(message.from_user.id)
 
     bot_info = await bot.get_me()
-    ref_link = f"https://t.me{bot_info.username}?start={message.from_user.id}"
+    ref_link = f"https://t.me/{bot_info.username}?start={message.from_user.id}"
     ref_count = user["referrals_count"] or 0
     left = 5 - (ref_count % 5)
 
