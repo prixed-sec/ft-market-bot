@@ -80,7 +80,7 @@ async def paginate_ads(callback: CallbackQuery):
     await callback.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
     await callback.answer()
 
-@router.message(F.text.contains("Создать"))
+@router.message(F.text == "➕ Создать объявление")
 async def start_create_ad(message: Message, state: FSMContext):
     user = await get_user(message.from_user.id)
     if not user:
