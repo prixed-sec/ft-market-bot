@@ -1,31 +1,17 @@
+import os
 import aiosqlite
 import time
 
 DB_NAME = "/app/data/market.db"
 
 async def init_db():
+    os.makedirs(os.path.dirname(DB_NAME), exist_ok=True)
     async with aiosqlite.connect(DB_NAME) as db:
-        await db.execute("""
-            CREATE TABLE IF NOT EXISTS users (
-                user_id INTEGER PRIMARY KEY,
-                username TEXT,
-                is_vip INTEGER DEFAULT 0,
-                vip_until INTEGER DEFAULT 0,
-                is_banned INTEGER DEFAULT 0,
-                deals_count INTEGER DEFAULT 0,
-                rating REAL DEFAULT 5.0,
-                invited_by INTEGER DEFAULT 0,
-                referrals_count INTEGER DEFAULT 0
-            )
-        """)
-        try:
-            await db.execute("ALTER TABLE users ADD COLUMN invited_by INTEGER DEFAULT 0")
-        except Exception:
-            pass
-        try:
-            await db.execute("ALTER TABLE users ADD COLUMN referrals_count INTEGER DEFAULT 0")
-        except Exception:
-            pass
+        await db.execute("CREATE TABLE IF NOT EXISTS users (user_id INTEGER PRIMARY KEY, username TEXT, is_vip INTEGER DEFAULT 0, vip_until INTEGER DEFAULT 0, is_banned INTEGER DEFAULT 0, deals_count INTEGER DEFAULT 0, rating REAL DEFAULT 5.0, invited_by INTEGER DEFAULT 0, referrals_count INTEGER DEFAULT 0)")
+        await db.execute("CREATE TABLE IF NOT EXISTS ads (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, category TEXT, title TEXT, description TEXT, price TEXT, is_active INTEGER DEFAULT 1, boosted_at INTEGER DEFAULT 0)")
+        await db.execute("CREATE TABLE IF NOT EXISTS deals (id INTEGER PRIMARY KEY AUTOINCREMENT, ad_id INTEGER, buyer_id INTEGER, seller_id INTEGER, status TEXT DEFAULT 'active')")
+        await db.commit()
+
 
 
 async def add_user(user_id: int, username: str, referrer_id: int = 0):
