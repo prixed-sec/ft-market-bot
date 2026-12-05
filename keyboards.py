@@ -6,7 +6,7 @@ def main_menu() -> ReplyKeyboardMarkup:
             [KeyboardButton(text="🛒 Биржа услуг"), KeyboardButton(text="➕ Создать объявление")],
             [KeyboardButton(text="📋 Мои объявления"), KeyboardButton(text="👤 Мой профиль")],
             [KeyboardButton(text="👑 VIP-статус / Stars"), KeyboardButton(text="🚨 Жалоба / Откат")],
-            [KeyboardButton(text="📜 Правила и Откаты")]
+            [KeyboardButton(text="🤝 Реферальная программа"), KeyboardButton(text="📜 Правила и Откаты")]
         ],
         resize_keyboard=True
     )
