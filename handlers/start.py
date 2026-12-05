@@ -1,6 +1,6 @@
 from datetime import datetime
-from aiogram import Router, F
-from aiogram.filters import CommandStart, Command
+from aiogram import Router, F, Bot
+from aiogram.filters import CommandStart, Command, CommandObject
 from aiogram.types import (
     Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton,
     LabeledPrice, PreCheckoutQuery
@@ -15,8 +15,37 @@ from config import ADMIN_ID
 router = Router()
 
 @router.message(CommandStart())
-async def cmd_start(message: Message):
-    await add_user(message.from_user.id, message.from_user.username or "Без юзернейма")
+async def cmd_start(message: Message, command: CommandObject, bot: Bot):
+    referrer_id = 0
+    if command.args and command.args.isdigit():
+        referrer_id = int(command.args)
+
+    is_new, ref_count, reward_given = await add_user(
+        message.from_user.id,
+        message.from_user.username or "Без юзернейма",
+        referrer_id
+    )
+
+    if is_new and referrer_id and referrer_id != message.from_user.id:
+        try:
+            if reward_given:
+                await set_vip(referrer_id, 7)
+                await bot.send_message(
+                    referrer_id,
+                    f"🎉 <b>По твоей ссылке зашёл 5-й друг ({ref_count} реф.)!</b>\n"
+                    f"В награду тебе выдан <b>👑 VIP-статус на 7 дней</b>!",
+                    parse_mode="HTML"
+                )
+            else:
+                await bot.send_message(
+                    referrer_id,
+                    f"👤 <b>Новый реферал!</b> По твоей ссылке зарегистрировался игрок.\n"
+                    f"Всего приглашено: <b>{ref_count}</b> (до награды осталось: <b>{5 - (ref_count % 5)}</b>).",
+                    parse_mode="HTML"
+                )
+        except Exception:
+            pass
+
     text = (
         f"👋 Дароу, <b>{message.from_user.first_name}</b>!\n\n"
         "Добро пожаловать на <b>FT Market</b> — биржу услуг по FunTime.\n"
@@ -26,11 +55,32 @@ async def cmd_start(message: Message):
     )
     await message.answer(text, reply_markup=main_menu(), parse_mode="HTML")
 
+@router.message(F.text == "🤝 Реферальная программа")
+async def referral_handler(message: Message, bot: Bot):
+    user = await get_user(message.from_user.id)
+    if not user:
+        await add_user(message.from_user.id, message.from_user.username or "Без юзернейма")
+        user = await get_user(message.from_user.id)
+
+    bot_info = await bot.get_me()
+    ref_link = f"https://t.me{bot_info.username}?start={message.from_user.id}"
+    ref_count = user["referrals_count"] or 0
+    left = 5 - (ref_count % 5)
+
+    text = (
+        f"🤝 <b>Реферальная программа FT Market</b>\n\n"
+        f"Приглашай друзей по своей ссылке и получай <b>👑 VIP-статус на 7 дней</b> за каждых <b>5 приглашённых игроков</b>!\n\n"
+        f"👥 Приглашено друзей: <b>{ref_count}</b>\n"
+        f"🎁 До следующей награды: <b>{left} чел.</b>\n\n"
+        f"🔗 <b>Твоя ссылка (нажми, чтобы скопировать):</b>\n"
+        f"<code>{ref_link}</code>"
+    )
+    await message.answer(text, parse_mode="HTML")
+
 @router.message(F.text == "🛒 Биржа услуг")
 async def open_market(message: Message):
     await message.answer("Выбери нужный отдел биржи:", reply_markup=categories_kb())
 
-# ВОТ ЗДЕСЬ ИСПРАВЛЕН ПРОФИЛЬ
 @router.message(F.text == "👤 Мой профиль")
 async def profile_handler(message: Message):
     user = await get_user(message.from_user.id)
@@ -55,11 +105,11 @@ async def profile_handler(message: Message):
         f"👑 VIP-статус: <b>{vip_status}</b>\n"
         f"📢 Активных объявлений: <b>{active_ads} / {max_ads}</b>\n"
         f"🤝 Успешных сделок: <b>{user['deals_count']}</b>\n"
-        f"⭐ Рейтинг: <b>{user['rating']}</b>"
+        f"⭐ Рейтинг: <b>{user['rating']}</b>\n"
+        f"👥 Приглашено друзей: <b>{user['referrals_count'] or 0}</b>"
     )
     await message.answer(text, parse_mode="HTML")
 
-# ВОТ ЗДЕСЬ ИСПРАВЛЕНЫ МОИ ОБЪЯВЛЕНИЯ
 @router.message(F.text == "📋 Мои объявления")
 async def my_ads_handler(message: Message):
     ads = await get_user_ads(message.from_user.id)
