@@ -15,6 +15,7 @@ from config import ADMIN_ID
 router = Router()
 
 @router.message(CommandStart())
+@router.message(Command("menu"))
 async def cmd_start(message: Message):
     await add_user(message.from_user.id, message.from_user.username or "Без юзернейма")
     text = (
@@ -56,16 +57,16 @@ async def profile_handler(message: Message):
         f"🤝 Успешных сделок: <b>{user['deals_count']}</b>\n"
         f"⭐ Рейтинг: <b>{user['rating']}</b>"
     )
-    await message.answer(text, parse_mode="HTML")
+    await message.answer(text, reply_markup=main_menu(), parse_mode="HTML")
 
 @router.message(F.text == "📋 Мои объявления")
 async def my_ads_handler(message: Message):
     ads = await get_user_ads(message.from_user.id)
     if not ads:
-        await message.answer("У тебя пока нет активных объявлений. Нажми <b>«➕ Создать объявление»</b>!", parse_mode="HTML")
+        await message.answer("У тебя пока нет активных объявлений. Нажми <b>«➕ Создать объявление»</b>!", reply_markup=main_menu(), parse_mode="HTML")
         return
 
-    await message.answer("📋 <b>Твои активные объявления:</b>", parse_mode="HTML")
+    await message.answer("📋 <b>Твои активные объявления:</b>", reply_markup=main_menu(), parse_mode="HTML")
     for ad in ads:
         kb = InlineKeyboardMarkup(inline_keyboard=[[
             InlineKeyboardButton(text="🚀 В топ (15 ⭐)", callback_data=f"boost_{ad['id']}"),
@@ -127,14 +128,14 @@ async def successful_payment_handler(message: Message):
     payload = message.successful_payment.invoice_payload
     if payload == "vip_30_days":
         await set_vip(message.from_user.id, 30)
-        await message.answer("🎉 <b>Оплата прошла успешно!</b>\nVIP-статус активирован на <b>30 дней</b>!", parse_mode="HTML")
+        await message.answer("🎉 <b>Оплата прошла успешно!</b>\nVIP-статус активирован на <b>30 дней</b>!", reply_markup=main_menu(), parse_mode="HTML")
     elif payload.startswith("boost_ad_"):
         ad_id = int(payload.split("_")[2])
         await boost_ad(ad_id)
-        await message.answer("🚀 <b>Объявление поднято в топ!</b>\nТеперь оно висит первым в своем отделе.", parse_mode="HTML")
+        await message.answer("🚀 <b>Объявление поднято в топ!</b>\nТеперь оно висит первым в своем отделе.", reply_markup=main_menu(), parse_mode="HTML")
     elif payload == "unban_account":
         await set_ban(message.from_user.id, 0)
-        await message.answer("🔓 <b>Блокировка снята!</b> Больше не нарушай правила биржи.", parse_mode="HTML")
+        await message.answer("🔓 <b>Блокировка снята!</b> Больше не нарушай правила биржи.", reply_markup=main_menu(), parse_mode="HTML")
 
 @router.message(Command("givevip"))
 async def admin_give_vip(message: Message):
@@ -145,9 +146,9 @@ async def admin_give_vip(message: Message):
         target_id = int(parts[1])
         days = int(parts[2]) if len(parts) > 2 else 30
         await set_vip(target_id, days)
-        await message.answer(f"✅ Выдал VIP пользователю <code>{target_id}</code> на <b>{days} дн.</b>", parse_mode="HTML")
+        await message.answer(f"✅ Выдал VIP пользователю <code>{target_id}</code> на <b>{days} дн.</b>", reply_markup=main_menu(), parse_mode="HTML")
     except Exception:
-        await message.answer("Используй: <code>/givevip 123456789</code> (или <code>/givevip 123456789 30</code>)", parse_mode="HTML")
+        await message.answer("Используй: <code>/givevip 123456789</code> (или <code>/givevip 123456789 30</code>)", reply_markup=main_menu(), parse_mode="HTML")
 
 @router.message(Command("ban"))
 async def admin_ban_user(message: Message):
@@ -156,9 +157,9 @@ async def admin_ban_user(message: Message):
     try:
         target_id = int(message.text.split()[1])
         await set_ban(target_id, 1)
-        await message.answer(f"🔨 Забанил скамера <code>{target_id}</code>", parse_mode="HTML")
+        await message.answer(f"🔨 Забанил скамера <code>{target_id}</code>", reply_markup=main_menu(), parse_mode="HTML")
     except Exception:
-        await message.answer("Используй: <code>/ban 123456789</code>", parse_mode="HTML")
+        await message.answer("Используй: <code>/ban 123456789</code>", reply_markup=main_menu(), parse_mode="HTML")
 
 @router.message(F.text == "📜 Правила и Откаты")
 async def rules_handler(message: Message):
@@ -169,4 +170,4 @@ async def rules_handler(message: Message):
         "3. Жалобы без видеоотката арбитраж не рассматривает.\n"
         "4. Исполнители с галочкой ✅ имеют VIP-статус и высокий рейтинг доверия."
     )
-    await message.answer(text, parse_mode="HTML")
+    await message.answer(text, reply_markup=main_menu(), parse_mode="HTML")
