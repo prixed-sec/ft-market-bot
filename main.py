@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 from aiogram import Bot, Dispatcher
 from config import BOT_TOKEN
 from handlers import start, ads, reports, deals, admin
@@ -7,6 +8,11 @@ from database import init_db
 
 async def main():
     logging.basicConfig(level=logging.INFO)
+    
+    # Удаляем битую базу, чтобы бот создал новую
+    if os.path.exists("/app/data/market.db"):
+        os.remove("/app/data/market.db")
+        
     await init_db()
     
     bot = Bot(token=BOT_TOKEN)
