@@ -13,31 +13,20 @@ async def init_db():
                 vip_until INTEGER DEFAULT 0,
                 is_banned INTEGER DEFAULT 0,
                 deals_count INTEGER DEFAULT 0,
-                rating REAL DEFAULT 5.0
+                rating REAL DEFAULT 5.0,
+                invited_by INTEGER DEFAULT 0,
+                referrals_count INTEGER DEFAULT 0
             )
         """)
-        await db.execute("""
-            CREATE TABLE IF NOT EXISTS ads (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER,
-                category TEXT,
-                title TEXT,
-                description TEXT,
-                price TEXT,
-                is_active INTEGER DEFAULT 1,
-                boosted_at INTEGER DEFAULT 0
-            )
-        """)
-        await db.execute("""
-            CREATE TABLE IF NOT EXISTS deals (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                ad_id INTEGER,
-                buyer_id INTEGER,
-                seller_id INTEGER,
-                status TEXT DEFAULT 'active'
-            )
-        """)
-        await db.commit()
+        try:
+            await db.execute("ALTER TABLE users ADD COLUMN invited_by INTEGER DEFAULT 0")
+        except Exception:
+            pass
+        try:
+            await db.execute("ALTER TABLE users ADD COLUMN referrals_count INTEGER DEFAULT 0")
+        except Exception:
+            pass
+
 
 async def add_user(user_id: int, username: str):
     async with aiosqlite.connect(DB_NAME) as db:
