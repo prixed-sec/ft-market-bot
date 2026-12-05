@@ -28,13 +28,30 @@ async def init_db():
             pass
 
 
-async def add_user(user_id: int, username: str):
+async def add_user(user_id: int, username: str, referrer_id: int = 0):
     async with aiosqlite.connect(DB_NAME) as db:
-        await db.execute(
-            "INSERT OR IGNORE INTO users (user_id, username) VALUES (?, ?)",
-            (user_id, username)
-        )
+        db.row_factory = aiosqlite.Row
+        async with db.execute("SELECT user_id FROM users WHERE user_id = ?", (user_id,)) as cursor:
+            exists = await cursor.fetchone()
+        if exists:
+            return False, 0, False
+
+        valid_ref = referrer_id if (referrer_id and referrer_id != user_id) else 0
+        await db.execute("INSERT INTO users (user_id, username, invited_by) VALUES (?, ?, ?)", (user_id, username, valid_ref))
+        
+        reward_given = False
+        new_ref_count = 0
+        if valid_ref:
+            async with db.execute("SELECT referrals_count FROM users WHERE user_id = ?", (valid_ref,)) as cursor:
+                ref_user = await cursor.fetchone()
+            if ref_user:
+                new_ref_count = (ref_user["referrals_count"] or 0) + 1
+                await db.execute("UPDATE users SET referrals_count = ? WHERE user_id = ?", (new_ref_count, valid_ref))
+                if new_ref_count % 5 == 0:
+                    reward_given = True
         await db.commit()
+        return True, new_ref_count, reward_given
+
 
 async def get_user(user_id: int):
     now = int(time.time())
