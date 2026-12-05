@@ -68,7 +68,7 @@ async def open_market(message: Message):
     await message.answer("Выбери нужный отдел биржи:", reply_markup=categories_kb())
 
 @router.message(F.text == "👤 Мой профиль")
-async def profile_handler(message: Message):
+async def profile_handler(message: Message, bot: Bot):
     user = await get_user(message.from_user.id)
     if not user:
         await add_user(message.from_user.id, message.from_user.username or "Без юзернейма")
@@ -85,15 +85,24 @@ async def profile_handler(message: Message):
     else:
         vip_status = "❌ Нет (до 3 лотов)"
 
+    bot_info = await bot.get_me()
+    ref_link = f"https://t.me{bot_info.username}?start=ref_{user['user_id']}"
+    refs = user["referrals_count"] if "referrals_count" in user.keys() else 0
+    progress = refs % 5
+
     text = (
         f"👤 <b>Твой профиль на FT Market</b>\n\n"
         f"🆔 ID: <code>{user['user_id']}</code>\n"
         f"👑 VIP-статус: <b>{vip_status}</b>\n"
         f"📢 Активных объявлений: <b>{active_ads} / {max_ads}</b>\n"
         f"🤝 Успешных сделок: <b>{user['deals_count']}</b>\n"
-        f"⭐ Рейтинг: <b>{user['rating']}</b>"
+        f"⭐ Рейтинг: <b>{user['rating']}</b>\n\n"
+        f"🎁 <b>Бесплатный VIP на 14 дней за друзей:</b>\n"
+        f"Приглашено: <b>{refs}</b> (прогресс до награды: <b>{progress}/5</b>)\n"
+        f"🔗 Твоя ссылка:\n<code>{ref_link}</code>"
     )
     await message.answer(text, reply_markup=main_menu(), parse_mode="HTML")
+
 
 @router.message(F.text == "📋 Мои объявления")
 async def my_ads_handler(message: Message):
