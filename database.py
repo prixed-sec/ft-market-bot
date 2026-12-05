@@ -1,7 +1,7 @@
 import aiosqlite
 import time
 
-DB_NAME = "market.db"
+DB_NAME = "/app/data/market.db"
 
 async def init_db():
     async with aiosqlite.connect(DB_NAME) as db:
