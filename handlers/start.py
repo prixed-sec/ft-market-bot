@@ -1,6 +1,6 @@
 from datetime import datetime
-from aiogram import Router, F
-from aiogram.filters import CommandStart, Command
+from aiogram import Router, F, Bot
+from aiogram.filters import CommandStart, Command, CommandObject
 from aiogram.types import (
     Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton,
     LabeledPrice, PreCheckoutQuery
@@ -16,8 +16,44 @@ router = Router()
 
 @router.message(CommandStart())
 @router.message(Command("menu"))
-async def cmd_start(message: Message):
-    await add_user(message.from_user.id, message.from_user.username or "Без юзернейма")
+async def cmd_start(message: Message, bot: Bot, command: CommandObject = None):
+    ref_id = 0
+    if command and command.args and command.args.startswith("ref_"):
+        try:
+            ref_id = int(command.args.split("_")[1])
+        except ValueError:
+            ref_id = 0
+
+    is_new, new_ref_count, reward_given = await add_user(
+        message.from_user.id,
+        message.from_user.username or "Без юзернейма",
+        ref_id
+    )
+
+    if is_new and ref_id and ref_id != message.from_user.id:
+        if reward_given:
+            await set_vip(ref_id, 14)
+            try:
+                await bot.send_message(
+                    ref_id,
+                    f"🎉 <b>Поздравляем!</b> По твоей ссылке зашёл <b>{new_ref_count}-й игрок</b>!\n"
+                    f"Тебе автоматически выдан <b>👑 VIP-статус на 14 дней</b>!",
+                    parse_mode="HTML"
+                )
+            except Exception:
+                pass
+        elif new_ref_count > 0:
+            left = 5 - (new_ref_count % 5)
+            try:
+                await bot.send_message(
+                    ref_id,
+                    f"👤 По твоей ссылке зарегистрировался новый игрок! (Всего: <b>{new_ref_count}</b>)\n"
+                    f"До бесплатного VIP на 14 дней осталось пригласить: <b>{left} чел.</b>",
+                    parse_mode="HTML"
+                )
+            except Exception:
+                pass
+
     text = (
         f"👋 Дароу, <b>{message.from_user.first_name}</b>!\n\n"
         "Добро пожаловать на <b>FT Market</b> — биржу услуг по FunTime.\n"
