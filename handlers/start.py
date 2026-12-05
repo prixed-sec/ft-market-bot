@@ -86,7 +86,8 @@ async def profile_handler(message: Message, bot: Bot):
         vip_status = "❌ Нет (до 3 лотов)"
 
     bot_info = await bot.get_me()
-    https://t.me{bot_info.username}?start=ref_{user['user_id']}
+            ref_link = "https://t.me" + bot_info.username + "?start=ref_" + str(user["user_id"])
+
     refs = user["referrals_count"] if "referrals_count" in user.keys() else 0
     progress = refs % 5
 
