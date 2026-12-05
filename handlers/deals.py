@@ -153,7 +153,7 @@ async def process_rating(callback: CallbackQuery, bot: Bot):
     await callback.answer()
 
 # --- ПЕРЕСЫЛКА СООБЩЕНИЙ ВНУТРИ ДИАЛОГА ---
-@router.message(F.text)
+@router.message(F.text, ~F.text.in_({"🛒 Биржа услуг", "➕ Создать объявление", "📋 Мои объявления", "👤 Мой профиль", "👑 VIP-статус / Stars", "🚨 Жалоба / Откат", "📜 Правила и Откаты", "✅ Услуга выполнена", "❌ Закрыть диалог"}))
 async def relay_chat_message(message: Message, bot: Bot):
     deal = await get_active_deal(message.from_user.id)
     if not deal:
